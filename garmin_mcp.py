@@ -135,6 +135,15 @@ def weight(start: str, end: str) -> dict:
 
 
 @mcp.tool()
+def vo2_max(start: str, end: str, sports: list[str] | None = None) -> dict:
+    """Daily VO2 Max estimates for a date range (YYYY-MM-DD). Optionally filter
+    by sport, using FIT SDK sport names such as RUNNING, CYCLING, ROWING;
+    omit for all sports."""
+    with get_client() as c:
+        return _as_object(c.get_daily_vo2_max(start, end, sport=sports or None))
+
+
+@mcp.tool()
 def blood_pressure(start: str, end: str) -> dict:
     """All blood pressure readings (systolic, diastolic, pulse) in a date range
     (YYYY-MM-DD). Readings come from manual entries or a connected BP monitor
