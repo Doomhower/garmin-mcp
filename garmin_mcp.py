@@ -188,7 +188,9 @@ def activity(activity_id: int) -> dict:
 
 
 def main() -> None:
-    mcp.run(transport="http", host="0.0.0.0", port=8091)
+    # Stateless: no MCP session is kept in memory, so clients keep working
+    # across container restarts (the API key arrives with every request anyway).
+    mcp.run(transport="http", host="0.0.0.0", port=8091, stateless_http=True)
 
 
 if __name__ == "__main__":
