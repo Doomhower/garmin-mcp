@@ -7,6 +7,7 @@ from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server.dependencies import get_http_headers
 from garmin_personal_api import GarminPersonalApiClient, PersonalApiAuthenticator
+from garmin_personal_api.errors import HttpError
 
 mcp = FastMCP("garmin-personal")
 
@@ -131,6 +132,38 @@ def weight(start: str, end: str) -> dict:
     """All weight measurements in a date range."""
     with get_client() as c:
         return _as_object(c.get_weight_measurements(start, end))
+
+
+@mcp.tool()
+def vo2_max(start: str, end: str, sports: list[str] | None = None) -> dict:
+    """Daily VO2 Max estimates for a date range (YYYY-MM-DD). Optionally filter
+    by sport, using FIT SDK sport names such as RUNNING, CYCLING, ROWING;
+    omit for all sports."""
+    with get_client() as c:
+        return _as_object(c.get_daily_vo2_max(start, end, sport=sports or None))
+
+
+@mcp.tool()
+def blood_pressure(start: str, end: str) -> dict:
+    """All blood pressure readings (systolic, diastolic, pulse) in a date range
+    (YYYY-MM-DD). Readings come from manual entries or a connected BP monitor
+    such as Garmin Index BPM."""
+    # The client library has no wrapper for this; the path mirrors the Garmin
+    # Connect blood pressure service, like the library's other endpoints.
+    with get_client() as c:
+        try:
+            data = c.get(
+                f"/bloodpressure-service/bloodpressure/range/{start}/{end}",
+                params={"includeAll": "true"},
+            )
+        except HttpError as e:
+            if e.status_code in (403, 404):
+                raise ToolError(
+                    f"Blood pressure endpoint returned HTTP {e.status_code}; it may not "
+                    "be exposed by the Garmin Personal API for this key."
+                ) from e
+            raise
+        return _as_object(data)
 
 
 @mcp.tool()
